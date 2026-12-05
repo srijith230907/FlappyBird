@@ -1,0 +1,2230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Flappy Wings - Deluxe HTML5 Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #ffcc00;
+      --primary-shadow: #c79a00;
+      --accent: #ff5722;
+      --accent-shadow: #bf360c;
+      --panel-bg: rgba(255, 250, 235, 0.96);
+      --panel-border: #5d4037;
+      --text-dark: #3e2723;
+      --text-muted: #795548;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1c2c;
+      font-family: 'Fredoka', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main Responsive Game Frame */
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 520px;
+      max-height: 860px;
+      background: #4ec0ca;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 4px rgba(255, 255, 255, 0.08);
+    }
+
+    @media (min-width: 540px) and (min-height: 700px) {
+      #game-wrapper {
+        height: 92vh;
+        border-radius: 24px;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Top Floating Controls (Theme & Audio) */
+    .top-bar {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .top-controls-group {
+      display: flex;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 3px solid var(--panel-border);
+      background: #fff8e1;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--panel-border);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s, opacity 0.15s;
+    }
+
+    .icon-btn.muted-btn {
+      opacity: 0.65;
+      background: #e7dfd5;
+    }
+
+    .icon-btn:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--panel-border);
+    }
+
+    .icon-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+
+    /* Live HUD Score */
+    #hud-score {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 4rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow:
+        0 4px 0 #3e2723,
+        -2px -2px 0 #3e2723,
+        2px -2px 0 #3e2723,
+        -2px 2px 0 #3e2723,
+        2px 2px 0 #3e2723,
+        0 8px 16px rgba(0, 0, 0, 0.3);
+      z-index: 15;
+      pointer-events: none;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #hud-score.bump {
+      transform: translateX(-50%) scale(1.22);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 30;
+      background: rgba(20, 24, 38, 0.35);
+      backdrop-filter: blur(2px);
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Title Logo */
+    .game-title {
+      text-align: center;
+      margin-bottom: 18px;
+      animation: floatTitle 2.6s ease-in-out infinite;
+    }
+
+    .game-title h1 {
+      font-size: clamp(2.4rem, 8vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1;
+      color: #ffeb3b;
+      letter-spacing: 1px;
+      text-shadow:
+        0 4px 0 #e65100,
+        0 7px 0 #3e2723,
+        -2px -2px 0 #3e2723,
+        2px -2px 0 #3e2723,
+        -2px 2px 0 #3e2723,
+        2px 2px 0 #3e2723;
+    }
+
+    .game-title .subtitle {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 12px;
+      background: #ff5722;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 2px solid #3e2723;
+      box-shadow: 0 3px 0 #3e2723;
+      letter-spacing: 0.5px;
+    }
+
+    @keyframes floatTitle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    /* Card Panel */
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--panel-bg);
+      border: 4px solid var(--panel-border);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 10px 0 var(--panel-border), 0 20px 35px rgba(0, 0, 0, 0.4);
+      color: var(--text-dark);
+      margin-bottom: 18px;
+    }
+
+    .section-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    /* Bird Skin Selector Grid */
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .skin-option {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 14px;
+      border: 3px solid #d7ccc8;
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      padding: 4px;
+    }
+
+    .skin-option:hover {
+      transform: translateY(-3px);
+      border-color: #8d6e63;
+    }
+
+    .skin-option.selected {
+      border-color: #ff6f00;
+      background: #fff8e1;
+      transform: scale(1.08);
+      box-shadow: 0 4px 0 #ff6f00;
+    }
+
+    .skin-option canvas {
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .skin-info {
+      text-align: center;
+      background: rgba(93, 64, 55, 0.08);
+      padding: 6px 10px;
+      border-radius: 12px;
+    }
+
+    .skin-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .skin-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Scoreboard & Medal Box */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 2px dashed #d7ccc8;
+    }
+
+    .medal-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(93, 64, 55, 0.06);
+      border-radius: 16px;
+      padding: 10px;
+      border: 2px solid #e0d3c8;
+    }
+
+    .medal-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      border: 3px solid #8d6e63;
+      background: #efebe9;
+      color: #a1887f;
+      box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.15);
+    }
+
+    .medal-circle.bronze {
+      background: linear-gradient(135deg, #e6a15c, #b86b28);
+      border-color: #5d3311;
+      color: #fff3e0;
+    }
+    .medal-circle.silver {
+      background: linear-gradient(135deg, #f5f7fa, #b8c6db);
+      border-color: #455a64;
+      color: #37474f;
+    }
+    .medal-circle.gold {
+      background: linear-gradient(135deg, #ffe57f, #ffb300);
+      border-color: #7f5200;
+      color: #5d4037;
+      box-shadow: 0 0 15px rgba(255, 193, 7, 0.6), inset 0 -4px 0 rgba(0, 0, 0, 0.15);
+    }
+    .medal-circle.platinum {
+      background: linear-gradient(135deg, #e0f7fa, #4dd0e1, #b2ebf2);
+      border-color: #006064;
+      color: #004d40;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.7), inset 0 -4px 0 rgba(0, 0, 0, 0.15);
+    }
+
+    .medal-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .stats-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 2px solid #e0d3c8;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .new-badge {
+      background: #ff3d00;
+      color: #fff;
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+      animation: pulseBadge 1s infinite;
+    }
+
+    @keyframes pulseBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    /* Primary Play Button */
+    .play-btn {
+      width: 100%;
+      max-width: 280px;
+      padding: 15px 28px;
+      font-family: inherit;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(180deg, #ff7043 0%, #f4511e 100%);
+      border: 4px solid #3e2723;
+      border-radius: 20px;
+      cursor: pointer;
+      box-shadow: 0 7px 0 #3e2723, 0 14px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .play-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 9px 0 #3e2723, 0 16px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .play-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #3e2723, 0 6px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .controls-hint {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      background: rgba(0, 0, 0, 0.3);
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+
+    /* Flash screen on collision */
+    #hit-flash {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 0.25s ease-out;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <!-- Main Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Collision Flash Overlay -->
+  <div id="hit-flash"></div>
+
+  <!-- Top Utility Buttons -->
+  <div class="top-bar">
+    <div class="top-controls-group">
+      <button id="musicBtn" class="icon-btn" title="Toggle Background Music" aria-label="Toggle Background Music">
+        <svg id="musicOnIcon" viewBox="0 0 24 24">
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+        </svg>
+        <svg id="musicOffIcon" class="hidden" viewBox="0 0 24 24">
+          <path d="M4.27 3L3 4.27l9 9v.28c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4v-1.73L19.73 21 21 19.73 4.27 3zM14 7h4V3h-6v5.18l2 2V7z"/>
+        </svg>
+      </button>
+
+      <button id="muteBtn" class="icon-btn" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">
+        <svg id="soundOnIcon" viewBox="0 0 24 24">
+          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+        </svg>
+        <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24">
+          <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+        </svg>
+      </button>
+    </div>
+
+    <button id="themeBtn" class="icon-btn" title="Switch Time of Day (Day / Sunset / Night)" aria-label="Switch Time of Day">
+      <!-- Sun/Moon SVG dynamically updated -->
+      <svg id="themeIcon" viewBox="0 0 24 24">
+        <path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 16a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1zm9-7a1 1 0 0 1-1 1h-2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1zM6 12a1 1 0 0 1-1 1H3a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1zm11.66-5.66a1 1 0 0 1 0 1.41l-1.42 1.42a1 1 0 1 1-1.41-1.42l1.41-1.41a1 1 0 0 1 1.42 0zM9.17 14.83a1 1 0 0 1 0 1.41l-1.41 1.42a1 1 0 1 1-1.42-1.42l1.42-1.41a1 1 0 0 1 1.41 0zm8.49 1.41a1 1 0 0 1-1.42 0l-1.41-1.41a1 1 0 1 1 1.41-1.42l1.42 1.42a1 1 0 0 1 0 1.41zM9.17 9.17a1 1 0 0 1-1.41 0L6.34 7.75a1 1 0 0 1 1.42-1.41l1.41 1.41a1 1 0 0 1 0 1.42z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Live Gameplay Score -->
+  <div id="hud-score" class="hidden">0</div>
+
+  <!-- Start Screen Overlay -->
+  <div id="startScreen" class="overlay">
+    <div class="game-title">
+      <h1>FLAPPY WINGS</h1>
+      <span class="subtitle">DELUXE EDITION</span>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Choose Your Bird</div>
+      <div class="skin-grid" id="startSkinGrid"></div>
+      <div class="skin-info">
+        <div class="skin-name" id="startSkinName">Classic Yellow</div>
+        <div class="skin-desc" id="startSkinDesc">Cheerful & agile original flyer</div>
+      </div>
+    </div>
+
+    <button id="startBtn" class="play-btn">
+      <span>▶ PLAY</span>
+    </button>
+    <div class="controls-hint">Tap, Click, or Press Space / ↑ to Flap</div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameOverScreen" class="overlay hidden">
+    <div class="game-title" style="margin-bottom: 12px;">
+      <h1 style="font-size: 2.5rem; color: #ff7043;">GAME OVER</h1>
+    </div>
+
+    <div class="card">
+      <div class="scoreboard">
+        <div class="medal-box">
+          <div class="medal-circle" id="medalCircle">—</div>
+          <div class="medal-label" id="medalLabel">No Medal</div>
+        </div>
+        <div class="stats-col">
+          <div class="stat-row">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-val" id="finalScore">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">BEST <span id="newBestBadge" class="new-badge hidden">NEW!</span></span>
+            <span class="stat-val" id="bestScore">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label">Switch Bird Skin</div>
+      <div class="skin-grid" id="overSkinGrid"></div>
+      <div class="skin-info">
+        <div class="skin-name" id="overSkinName">Classic Yellow</div>
+        <div class="skin-desc" id="overSkinDesc">Cheerful & agile original flyer</div>
+      </div>
+    </div>
+
+    <button id="restartBtn" class="play-btn">
+      <span>↻ PLAY AGAIN</span>
+    </button>
+  </div>
+</div>
+
+<script>
+/**
+ * FLAPPY WINGS - DELUXE HTML5 EDITION
+ * Complete single-file game with:
+ * - Synthesized Web Audio sound effects uniquely tailored per bird skin
+ * - Procedural chiptune/ambient Web Audio background music loop with tempo/mode shifts
+ * - 5 custom-rendered bird skins with unique animations, accessories & particle trails
+ * - 3 dynamic lighting themes (Day, Sunset, Starry Night)
+ * - 60FPS delta-time independent physics & responsive HiDPI canvas
+ */
+
+(() => {
+  // ==========================================
+  // 1. WEB AUDIO API SYNTHESIZER & BGM ENGINE
+  // ==========================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.noiseBuffer = null;
+      this.sfxMuted = localStorage.getItem('flappy_muted') === 'true';
+      this.musicMuted = localStorage.getItem('flappy_music_muted') === 'true';
+
+      // Procedural BGM Scheduler State
+      this.bgmTimer = null;
+      this.bgmStep = 0;
+      this.bgmStarted = false;
+      this.bgmMode = 'MENU'; // 'MENU' | 'PLAYING' | 'GAMEOVER'
+    }
+
+    init() {
+      if (!this.ctx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          this.ctx = new AudioContext();
+          this.createNoiseBuffer();
+        }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+      if (this.ctx && !this.bgmStarted) {
+        this.startBGM();
+      }
+    }
+
+    createNoiseBuffer() {
+      if (!this.ctx) return;
+      const sampleRate = this.ctx.sampleRate;
+      const length = sampleRate * 1.0;
+      const buffer = this.ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      this.noiseBuffer = buffer;
+    }
+
+    toggleSfx() {
+      this.sfxMuted = !this.sfxMuted;
+      localStorage.setItem('flappy_muted', this.sfxMuted);
+      return this.sfxMuted;
+    }
+
+    toggleMusic() {
+      this.musicMuted = !this.musicMuted;
+      localStorage.setItem('flappy_music_muted', this.musicMuted);
+      if (!this.musicMuted) {
+        this.init();
+      }
+      return this.musicMuted;
+    }
+
+    setMusicMode(mode) {
+      this.bgmMode = mode;
+    }
+
+    // --- Procedural Chiptune / Synth Background Music ---
+    startBGM() {
+      if (this.bgmStarted) return;
+      this.bgmStarted = true;
+
+      // 5 Distinct Per-Skin Musical Themes (32-step 16th-note patterns)
+      const SKIN_TRACKS = {
+        // 1. Classic Yellow: Upbeat, cheerful retro C-Major chiptune
+        classic: {
+          tempoMs: 112,
+          leadWave: 'triangle',
+          bassWave: 'sine',
+          hatStyle: 'crisp',
+          melody: [
+            523.25, 0, 659.25, 0, 783.99, 659.25, 523.25, 587.33,
+            659.25, 0, 587.33, 0, 493.88, 0, 392.00, 0,
+            440.00, 0, 523.25, 0, 659.25, 587.33, 523.25, 440.00,
+            493.88, 0, 587.33, 0, 523.25, 0, 0, 0
+          ],
+          bass: [
+            130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+            164.81, 0, 246.94, 0, 164.81, 0, 196.00, 0,
+            110.00, 0, 164.81, 0, 110.00, 0, 164.81, 0,
+            146.83, 0, 196.00, 0, 130.81, 0, 196.00, 0
+          ]
+        },
+        // 2. Crimson Phoenix: Heroic, dramatic E-Phrygian / Minor driving arpeggio
+        phoenix: {
+          tempoMs: 108,
+          leadWave: 'sawtooth',
+          bassWave: 'triangle',
+          hatStyle: 'cinematic',
+          melody: [
+            329.63, 493.88, 659.25, 493.88, 349.23, 523.25, 698.46, 523.25,
+            392.00, 587.33, 783.99, 587.33, 349.23, 523.25, 659.25, 493.88,
+            329.63, 493.88, 659.25, 783.99, 880.00, 783.99, 698.46, 659.25,
+            587.33, 0, 493.88, 0, 659.25, 0, 0, 0
+          ],
+          bass: [
+            82.41, 82.41, 0, 82.41, 87.31, 87.31, 0, 87.31,
+            98.00, 98.00, 0, 98.00, 87.31, 87.31, 82.41, 82.41,
+            82.41, 82.41, 0, 82.41, 110.00, 110.00, 0, 110.00,
+            98.00, 0, 123.47, 0, 82.41, 0, 82.41, 0
+          ]
+        },
+        // 3. Cyber Neon: Fast 140 BPM Outrun / Synthwave octave bass & square lead
+        cyber: {
+          tempoMs: 105,
+          leadWave: 'square',
+          bassWave: 'sawtooth',
+          hatStyle: 'synthwave',
+          melody: [
+            440.00, 0, 523.25, 659.25, 0, 523.25, 440.00, 392.00,
+            440.00, 0, 659.25, 0, 783.99, 659.25, 523.25, 0,
+            349.23, 0, 440.00, 523.25, 0, 659.25, 523.25, 440.00,
+            392.00, 493.88, 587.33, 783.99, 659.25, 0, 0, 0
+          ],
+          bass: [
+            110.00, 220.00, 110.00, 220.00, 110.00, 220.00, 110.00, 220.00,
+            87.31, 174.61, 87.31, 174.61, 87.31, 174.61, 87.31, 174.61,
+            98.00, 196.00, 98.00, 196.00, 98.00, 196.00, 98.00, 196.00,
+            82.41, 164.81, 82.41, 164.81, 110.00, 220.00, 110.00, 0
+          ]
+        },
+        // 4. Golden Royal: Regal, triumphant G-Major Baroque fanfare
+        royal: {
+          tempoMs: 118,
+          leadWave: 'triangle',
+          bassWave: 'triangle',
+          hatStyle: 'harp',
+          melody: [
+            392.00, 493.88, 587.33, 783.99, 0, 739.99, 783.99, 0,
+            659.25, 587.33, 523.25, 493.88, 587.33, 0, 392.00, 0,
+            440.00, 523.25, 659.25, 880.00, 0, 783.99, 659.25, 587.33,
+            493.88, 587.33, 659.25, 739.99, 783.99, 0, 0, 0
+          ],
+          bass: [
+            196.00, 0, 146.83, 0, 196.00, 0, 246.94, 0,
+            130.81, 0, 196.00, 0, 146.83, 0, 196.00, 0,
+            110.00, 0, 164.81, 0, 130.81, 0, 196.00, 0,
+            146.83, 0, 220.00, 0, 196.00, 0, 196.00, 0
+          ]
+        },
+        // 5. Shadow Ninja: Mysterious Japanese In-Sen Pentatonic (D, Eb, G, A, C) & Taiko pulse
+        ninja: {
+          tempoMs: 114,
+          leadWave: 'sine',
+          bassWave: 'sine',
+          hatStyle: 'taiko',
+          melody: [
+            587.33, 0, 622.25, 0, 587.33, 440.00, 392.00, 0,
+            311.13, 0, 293.66, 0, 392.00, 440.00, 587.33, 0,
+            622.25, 0, 783.99, 0, 622.25, 587.33, 440.00, 0,
+            392.00, 311.13, 293.66, 0, 293.66, 0, 0, 0
+          ],
+          bass: [
+            73.42, 0, 0, 73.42, 73.42, 0, 110.00, 0,
+            77.78, 0, 0, 77.78, 73.42, 0, 110.00, 0,
+            98.00, 0, 0, 98.00, 77.78, 0, 73.42, 0,
+            110.00, 0, 73.42, 0, 73.42, 0, 0, 0
+          ]
+        }
+      };
+
+      // Dedicated Post-Game / Game Over Outro Loop (Melancholic or Celebratory)
+      const GAMEOVER_TRACKS = {
+        normal: {
+          tempoMs: 175,
+          leadWave: 'sine',
+          bassWave: 'sine',
+          melody: [
+            392.00, 0, 349.23, 0, 329.63, 0, 293.66, 0,
+            261.63, 0, 0, 0, 246.94, 0, 261.63, 0,
+            329.63, 0, 293.66, 0, 261.63, 0, 220.00, 0,
+            246.94, 0, 0, 0, 196.00, 0, 0, 0
+          ],
+          bass: [
+            130.81, 0, 0, 0, 110.00, 0, 0, 0,
+            87.31, 0, 0, 0, 98.00, 0, 0, 0,
+            110.00, 0, 0, 0, 87.31, 0, 0, 0,
+            98.00, 0, 0, 0, 130.81, 0, 0, 0
+          ]
+        },
+        newBest: {
+          tempoMs: 135,
+          leadWave: 'triangle',
+          bassWave: 'sine',
+          melody: [
+            523.25, 0, 659.25, 0, 783.99, 0, 1046.50, 0,
+            880.00, 0, 783.99, 0, 659.25, 0, 783.99, 0,
+            698.46, 0, 880.00, 0, 1046.50, 0, 1174.66, 0,
+            1046.50, 0, 783.99, 0, 1046.50, 0, 0, 0
+          ],
+          bass: [
+            130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+            174.61, 0, 261.63, 0, 174.61, 0, 261.63, 0,
+            146.83, 0, 220.00, 0, 196.00, 0, 246.94, 0,
+            130.81, 0, 196.00, 0, 261.63, 0, 0, 0
+          ]
+        }
+      };
+
+      const tick = () => {
+        const isPlaying = this.bgmMode === 'PLAYING';
+        const isGameOver = this.bgmMode === 'GAMEOVER';
+
+        let activeTrack;
+        if (isGameOver) {
+          activeTrack = this.isNewBestSession ? GAMEOVER_TRACKS.newBest : GAMEOVER_TRACKS.normal;
+        } else {
+          activeTrack = SKIN_TRACKS[selectedSkinId] || SKIN_TRACKS.classic;
+        }
+
+        const stepDurationMs = isPlaying
+          ? activeTrack.tempoMs
+          : isGameOver
+            ? activeTrack.tempoMs
+            : Math.round(activeTrack.tempoMs * 1.28);
+
+        if (!this.musicMuted && this.ctx && this.ctx.state === 'running') {
+          const now = this.ctx.currentTime;
+          const step = this.bgmStep % 32;
+
+          // 1. Lead Melody Voice
+          const mFreq = activeTrack.melody[step];
+          if (mFreq > 0) {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = isPlaying ? activeTrack.leadWave : 'sine';
+            osc.frequency.setValueAtTime(mFreq, now);
+
+            // Soft lowpass filter for sawtooth/square leads so they sound warm and lush
+            if (osc.type === 'sawtooth' || osc.type === 'square') {
+              const lpf = this.ctx.createBiquadFilter();
+              lpf.type = 'lowpass';
+              lpf.frequency.setValueAtTime(isPlaying ? 1850 : 1200, now);
+              osc.connect(lpf);
+              lpf.connect(gain);
+            } else {
+              osc.connect(gain);
+            }
+
+            const vol = isPlaying ? 0.048 : (isGameOver ? 0.042 : 0.030);
+            const dur = (stepDurationMs / 1000) * 1.45;
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.02);
+          }
+
+          // 2. Bassline Voice
+          const bFreq = activeTrack.bass[step];
+          if (bFreq > 0) {
+            const bOsc = this.ctx.createOscillator();
+            const bGain = this.ctx.createGain();
+            bOsc.type = activeTrack.bassWave;
+            bOsc.frequency.setValueAtTime(bFreq, now);
+
+            if (bOsc.type === 'sawtooth') {
+              const bFilter = this.ctx.createBiquadFilter();
+              bFilter.type = 'lowpass';
+              bFilter.frequency.setValueAtTime(620, now);
+              bOsc.connect(bFilter);
+              bFilter.connect(bGain);
+            } else {
+              bOsc.connect(bGain);
+            }
+
+            const bVol = isPlaying ? 0.065 : (isGameOver ? 0.048 : 0.040);
+            const bDur = (stepDurationMs / 1000) * 1.55;
+            bGain.gain.setValueAtTime(0.001, now);
+            bGain.gain.linearRampToValueAtTime(bVol, now + 0.012);
+            bGain.gain.exponentialRampToValueAtTime(0.0008, now + bDur);
+
+            bGain.connect(this.ctx.destination);
+            bOsc.start(now);
+            bOsc.stop(now + bDur + 0.02);
+          }
+
+          // 3. Skin-Tailored Percussion during Gameplay
+          if (isPlaying && step % 2 === 0 && this.noiseBuffer) {
+            if (activeTrack.hatStyle === 'taiko' && step % 4 === 0) {
+              // Deep Taiko drum hit for Shadow Ninja
+              this.playTone('sine', 120, 48, 0.14, 0.075);
+            } else {
+              const hat = this.ctx.createBufferSource();
+              hat.buffer = this.noiseBuffer;
+
+              const filter = this.ctx.createBiquadFilter();
+              filter.type = activeTrack.hatStyle === 'cinematic' ? 'bandpass' : 'highpass';
+              filter.frequency.setValueAtTime(activeTrack.hatStyle === 'synthwave' ? 6200 : 7800, now);
+
+              const hGain = this.ctx.createGain();
+              const accent = step % 4 === 2 ? 0.024 : 0.011;
+              hGain.gain.setValueAtTime(accent, now);
+              hGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.045);
+
+              hat.connect(filter);
+              filter.connect(hGain);
+              hGain.connect(this.ctx.destination);
+              hat.start(now);
+              hat.stop(now + 0.05);
+            }
+          }
+
+          this.bgmStep++;
+        }
+
+        this.bgmTimer = setTimeout(tick, stepDurationMs);
+      };
+
+      tick();
+    }
+
+    // --- Core Web Audio Helpers ---
+    playTone(type, startFreq, endFreq, duration, volume = 0.18, delay = 0) {
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(startFreq, now);
+      if (endFreq !== startFreq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(1, endFreq), now + duration);
+      }
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    playNoise(duration, filterType, startFreq, endFreq, volume = 0.2, delay = 0) {
+      if (!this.ctx || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime + delay;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(startFreq, now);
+      if (endFreq !== startFreq) {
+        filter.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      }
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      src.start(now);
+      src.stop(now + duration + 0.02);
+    }
+
+    // --- Skin-Specific Flap Sounds ---
+    playFlap(skinId) {
+      if (this.sfxMuted) return;
+      this.init();
+      if (!this.ctx) return;
+
+      switch (skinId) {
+        case 'phoenix':
+          // Fireball whoosh + warm ember pop
+          this.playNoise(0.16, 'bandpass', 420, 1250, 0.22);
+          this.playTone('triangle', 220, 440, 0.12, 0.14);
+          break;
+
+        case 'cyber':
+          // Sci-fi square-wave laser pew
+          this.playTone('square', 780, 240, 0.11, 0.11);
+          this.playTone('sine', 1200, 600, 0.08, 0.09);
+          break;
+
+        case 'royal':
+          // Shimmering golden harp arpeggio sparkle
+          this.playTone('sine', 587.33, 587.33, 0.14, 0.14, 0);
+          this.playTone('sine', 880.00, 880.00, 0.16, 0.14, 0.035);
+          this.playTone('triangle', 1174.66, 1174.66, 0.18, 0.12, 0.07);
+          break;
+
+        case 'ninja':
+          // Crisp katana air-slice
+          this.playNoise(0.11, 'highpass', 3200, 1100, 0.24);
+          this.playTone('triangle', 520, 190, 0.07, 0.12);
+          break;
+
+        case 'classic':
+        default:
+          // Bouncy retro upward chirp
+          this.playTone('sine', 310, 620, 0.11, 0.18);
+          this.playTone('triangle', 460, 740, 0.09, 0.10, 0.02);
+          break;
+      }
+    }
+
+    // --- Immediate Game Over Musical Jingle & Transition to Post-Game Outro ---
+    playGameOverMusic(isNewBest) {
+      this.isNewBestSession = isNewBest;
+      this.bgmStep = 0;
+      this.bgmMode = 'GAMEOVER';
+
+      if (this.musicMuted) return;
+      this.init();
+      if (!this.ctx) return;
+
+      if (isNewBest) {
+        // Triumphant New High Score Fanfare Jingle
+        this.playTone('triangle', 523.25, 523.25, 0.16, 0.16, 0.05);
+        this.playTone('triangle', 659.25, 659.25, 0.16, 0.16, 0.18);
+        this.playTone('triangle', 783.99, 783.99, 0.16, 0.16, 0.31);
+        this.playTone('triangle', 1046.50, 1046.50, 0.45, 0.20, 0.44);
+      } else {
+        // Classic Descending Arcade Game Over Jingle
+        this.playTone('triangle', 493.88, 493.88, 0.18, 0.15, 0.08);
+        this.playTone('triangle', 466.16, 466.16, 0.18, 0.15, 0.24);
+        this.playTone('triangle', 440.00, 440.00, 0.18, 0.15, 0.40);
+        this.playTone('triangle', 392.00, 349.23, 0.48, 0.18, 0.56);
+      }
+    }
+
+    // --- Skin-Specific Score Sounds ---
+    playScore(skinId) {
+      if (this.sfxMuted) return;
+      this.init();
+      if (!this.ctx) return;
+
+      switch (skinId) {
+        case 'phoenix':
+          // Shimmering harmonic bell chord
+          this.playTone('sine', 880, 880, 0.28, 0.18, 0);
+          this.playTone('triangle', 1318.51, 1318.51, 0.32, 0.14, 0.05);
+          this.playTone('sine', 1760, 1760, 0.35, 0.09, 0.09);
+          break;
+
+        case 'cyber':
+          // Digital arpeggio blip (fast 3-note 8-bit synth run)
+          this.playTone('square', 523.25, 523.25, 0.07, 0.10, 0);
+          this.playTone('square', 659.25, 659.25, 0.07, 0.10, 0.055);
+          this.playTone('square', 1046.50, 1046.50, 0.16, 0.12, 0.11);
+          break;
+
+        case 'royal':
+          // Royal fanfare triad (trumpet/harp major chord)
+          this.playTone('triangle', 523.25, 523.25, 0.22, 0.16, 0);
+          this.playTone('triangle', 659.25, 659.25, 0.22, 0.15, 0.06);
+          this.playTone('triangle', 783.99, 783.99, 0.28, 0.16, 0.12);
+          break;
+
+        case 'ninja':
+          // Crisp wooden marimba / bamboo tap
+          this.playTone('sine', 740, 720, 0.09, 0.22, 0);
+          this.playTone('sine', 1108.73, 1090, 0.12, 0.20, 0.065);
+          break;
+
+        case 'classic':
+        default:
+          // Classic two-tone coin chime (B5 -> E6)
+          this.playTone('triangle', 987.77, 987.77, 0.22, 0.20, 0);
+          this.playTone('triangle', 1318.51, 1318.51, 0.26, 0.20, 0.075);
+          break;
+      }
+    }
+
+    // --- Skin-Specific Crash Sounds ---
+    playCrash(skinId) {
+      if (this.sfxMuted) return;
+      this.init();
+      if (!this.ctx) return;
+
+      switch (skinId) {
+        case 'phoenix':
+          // Explosive fireball rumble
+          this.playNoise(0.42, 'lowpass', 750, 90, 0.34);
+          this.playTone('sawtooth', 130, 32, 0.38, 0.26);
+          break;
+
+        case 'cyber':
+          // Power-down glitch / descending synth
+          this.playTone('sawtooth', 520, 55, 0.34, 0.22);
+          this.playTone('square', 310, 42, 0.28, 0.16, 0.04);
+          this.playNoise(0.18, 'bandpass', 2400, 400, 0.22);
+          break;
+
+        case 'royal':
+          // Resonant metallic gong / cymbal crash
+          this.playNoise(0.48, 'bandpass', 1200, 350, 0.26);
+          this.playTone('triangle', 220, 145, 0.45, 0.24);
+          this.playTone('sine', 311.13, 205, 0.42, 0.18);
+          break;
+
+        case 'ninja':
+          // Dramatic low taiko drum + smoke-bomb poof
+          this.playTone('sine', 155, 42, 0.32, 0.34);
+          this.playNoise(0.24, 'lowpass', 1400, 260, 0.26);
+          break;
+
+        case 'classic':
+        default:
+          // Classic cartoon thud + crisp impact noise
+          this.playTone('sawtooth', 160, 38, 0.28, 0.28);
+          this.playNoise(0.15, 'lowpass', 900, 200, 0.25);
+          break;
+      }
+    }
+
+    // --- Short Skin Preview Sound on Menu Selection ---
+    playSkinPreview(skinId) {
+      if (!this.sfxMuted) {
+        this.init();
+        if (this.ctx) this.playFlap(skinId);
+      }
+      // Reset BGM step and switch back to previewing the newly chosen skin's theme
+      this.bgmStep = 0;
+      this.bgmMode = 'MENU';
+    }
+
+    playClick() {
+      if (this.sfxMuted) return;
+      this.init();
+      if (!this.ctx) return;
+      this.playTone('sine', 600, 850, 0.055, 0.14);
+    }
+  }
+
+  const sfx = new SoundEngine();
+
+  // ==========================================
+  // 2. BIRD SKINS & PROCEDURAL RENDERER
+  // ==========================================
+  const BIRD_SKINS = [
+    {
+      id: 'classic',
+      name: 'Classic Yellow',
+      desc: 'Cheerful chiptune BGM • Retro chirp SFX',
+      bodyTop: '#ffe033',
+      bodyBottom: '#f59e0b',
+      belly: '#fffbeb',
+      wing: '#fbbf24',
+      wingBorder: '#92400e',
+      beakTop: '#fb923c',
+      beakBottom: '#ea580c',
+      outline: '#451a03',
+      trailColor: 'rgba(255, 255, 255, 0.85)',
+      accessory: 'none'
+    },
+    {
+      id: 'phoenix',
+      name: 'Crimson Phoenix',
+      desc: 'Heroic Phrygian BGM • Fireball whoosh SFX',
+      bodyTop: '#ff4d4d',
+      bodyBottom: '#b91c1c',
+      belly: '#fed7aa',
+      wing: '#f97316',
+      wingBorder: '#7c2d12',
+      beakTop: '#fde047',
+      beakBottom: '#eab308',
+      outline: '#450a0a',
+      trailColor: 'rgba(255, 120, 30, 0.9)',
+      accessory: 'crest'
+    },
+    {
+      id: 'cyber',
+      name: 'Cyber Neon',
+      desc: '140 BPM Synthwave BGM • Laser pew SFX',
+      bodyTop: '#38bdf8',
+      bodyBottom: '#1d4ed8',
+      belly: '#cbd5e1',
+      wing: '#22d3ee',
+      wingBorder: '#0e7490',
+      beakTop: '#94a3b8',
+      beakBottom: '#475569',
+      outline: '#0f172a',
+      trailColor: 'rgba(34, 211, 238, 0.9)',
+      accessory: 'visor'
+    },
+    {
+      id: 'royal',
+      name: 'Golden Royal',
+      desc: 'Baroque fanfare BGM • Harp sparkle SFX',
+      bodyTop: '#fef08a',
+      bodyBottom: '#eab308',
+      belly: '#ffffff',
+      wing: '#fde047',
+      wingBorder: '#a16207',
+      beakTop: '#fb7185',
+      beakBottom: '#e11d48',
+      outline: '#713f12',
+      trailColor: 'rgba(253, 224, 71, 0.95)',
+      accessory: 'crown'
+    },
+    {
+      id: 'ninja',
+      name: 'Shadow Ninja',
+      desc: 'Japanese In-Sen BGM • Katana slice SFX',
+      bodyTop: '#334155',
+      bodyBottom: '#0f172a',
+      belly: '#475569',
+      wing: '#1e293b',
+      wingBorder: '#020617',
+      beakTop: '#cbd5e1',
+      beakBottom: '#64748b',
+      outline: '#020617',
+      trailColor: 'rgba(239, 68, 68, 0.85)',
+      accessory: 'headband'
+    }
+  ];
+
+  /**
+   * Draws any bird skin onto a 2D canvas context at (0, 0)
+   */
+  function drawBirdSprite(ctx, skin, radius, wingPhase, time = 0) {
+    ctx.save();
+
+    // Flowing Ninja Headband Tails (drawn behind body)
+    if (skin.accessory === 'headband') {
+      ctx.save();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = radius * 0.24;
+      ctx.lineCap = 'round';
+      const wave1 = Math.sin(time * 12) * 4;
+      const wave2 = Math.cos(time * 10) * 5;
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.6, -radius * 0.35);
+      ctx.quadraticCurveTo(-radius * 1.25, -radius * 0.5 + wave1, -radius * 1.75, -radius * 0.25 + wave2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.6, -radius * 0.3);
+      ctx.quadraticCurveTo(-radius * 1.15, -radius * 0.1 - wave1, -radius * 1.6, radius * 0.15 - wave2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Phoenix Tail Feathers
+    if (skin.accessory === 'crest') {
+      ctx.save();
+      ctx.fillStyle = '#f97316';
+      ctx.strokeStyle = skin.outline;
+      ctx.lineWidth = 2;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.ellipse(-radius * 1.05, i * 4, radius * 0.45, radius * 0.16, i * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else {
+      // Standard small tail
+      ctx.fillStyle = skin.bodyBottom;
+      ctx.strokeStyle = skin.outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.8, -radius * 0.15);
+      ctx.lineTo(-radius * 1.25, -radius * 0.32);
+      ctx.lineTo(-radius * 1.15, radius * 0.18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Main Bird Body (Slightly oval)
+    const bodyGrad = ctx.createLinearGradient(0, -radius, 0, radius);
+    bodyGrad.addColorStop(0, skin.bodyTop);
+    bodyGrad.addColorStop(1, skin.bodyBottom);
+
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = skin.outline;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radius * 1.12, radius * 0.96, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Belly Patch
+    ctx.fillStyle = skin.belly;
+    ctx.beginPath();
+    ctx.ellipse(radius * 0.18, radius * 0.42, radius * 0.68, radius * 0.42, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Phoenix Head Crest
+    if (skin.accessory === 'crest') {
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = skin.outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.1, -radius * 0.85);
+      ctx.quadraticCurveTo(-radius * 0.45, -radius * 1.45, -radius * 0.75, -radius * 1.15);
+      ctx.quadraticCurveTo(-radius * 0.45, -radius * 1.05, -radius * 0.35, -radius * 0.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Ninja Headband Wrap
+    if (skin.accessory === 'headband') {
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = skin.outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-radius * 0.92, -radius * 0.52, radius * 1.82, radius * 0.28, 4);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Eye / Cyber Visor
+    if (skin.accessory === 'visor') {
+      // Glowing Neon Cyan Visor
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(radius * 0.05, -radius * 0.48, radius * 0.95, radius * 0.46, 6);
+      ctx.fill();
+
+      const visorGrad = ctx.createLinearGradient(radius * 0.1, -radius * 0.45, radius * 0.95, 0);
+      visorGrad.addColorStop(0, '#06b6d4');
+      visorGrad.addColorStop(0.5, '#67e8f9');
+      visorGrad.addColorStop(1, '#0891b2');
+      ctx.fillStyle = visorGrad;
+      ctx.beginPath();
+      ctx.roundRect(radius * 0.12, -radius * 0.42, radius * 0.82, radius * 0.34, 4);
+      ctx.fill();
+
+      // Visor Glint
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(radius * 0.65, -radius * 0.3, radius * 0.14, radius * 0.06, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Expressive Cartoon Eye
+      const eyeX = radius * 0.44;
+      const eyeY = -radius * 0.24;
+      const eyeR = radius * 0.34;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = skin.outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(eyeX, eyeY, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pupil
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.arc(eyeX + eyeR * 0.32, eyeY, eyeR * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eye Sparkle
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(eyeX + eyeR * 0.45, eyeY - eyeR * 0.22, eyeR * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Royal Crown
+    if (skin.accessory === 'crown') {
+      ctx.save();
+      ctx.translate(radius * 0.05, -radius * 0.92);
+      ctx.rotate(0.12);
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.45, 0);
+      ctx.lineTo(-radius * 0.5, -radius * 0.48);
+      ctx.lineTo(-radius * 0.18, -radius * 0.22);
+      ctx.lineTo(0, -radius * 0.58);
+      ctx.lineTo(radius * 0.18, -radius * 0.22);
+      ctx.lineTo(radius * 0.5, -radius * 0.48);
+      ctx.lineTo(radius * 0.45, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Tiny Ruby Jewel
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, -radius * 0.16, radius * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Two-Part Beak
+    const beakX = radius * 0.88;
+    const beakY = radius * 0.06;
+
+    // Upper Beak
+    ctx.fillStyle = skin.beakTop;
+    ctx.strokeStyle = skin.outline;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(beakX - 2, beakY - radius * 0.22);
+    ctx.quadraticCurveTo(beakX + radius * 0.68, beakY - radius * 0.22, beakX + radius * 0.65, beakY + radius * 0.04);
+    ctx.lineTo(beakX - 2, beakY + radius * 0.04);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Lower Beak
+    ctx.fillStyle = skin.beakBottom;
+    ctx.beginPath();
+    ctx.moveTo(beakX - 2, beakY + radius * 0.04);
+    ctx.lineTo(beakX + radius * 0.52, beakY + radius * 0.04);
+    ctx.quadraticCurveTo(beakX + radius * 0.48, beakY + radius * 0.28, beakX - 2, beakY + radius * 0.24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated Flapping Wing
+    const wingYOffset = Math.sin(wingPhase) * (radius * 0.28);
+    const wingRot = Math.sin(wingPhase) * 0.45;
+    ctx.save();
+    ctx.translate(-radius * 0.18, radius * 0.08 + wingYOffset * 0.4);
+    ctx.rotate(wingRot);
+
+    ctx.fillStyle = skin.wing;
+    ctx.strokeStyle = skin.wingBorder;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radius * 0.58, radius * 0.36, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ==========================================
+  // 3. SKY & ENVIRONMENT THEMES
+  // ==========================================
+  const THEMES = [
+    {
+      name: 'Day',
+      skyTop: '#38bdf8',
+      skyBottom: '#bae6fd',
+      sunColor: '#fef08a',
+      sunGlow: 'rgba(254, 240, 138, 0.35)',
+      cloudColor: 'rgba(255, 255, 255, 0.92)',
+      mountainFar: '#7dd3fc',
+      mountainNear: '#38bdf8',
+      cityColor: '#60a5fa',
+      stars: false
+    },
+    {
+      name: 'Sunset',
+      skyTop: '#311042',
+      skyMid: '#be185d',
+      skyBottom: '#fb923c',
+      sunColor: '#fde047',
+      sunGlow: 'rgba(251, 146, 60, 0.45)',
+      cloudColor: 'rgba(254, 215, 170, 0.82)',
+      mountainFar: '#701a75',
+      mountainNear: '#4a044e',
+      cityColor: '#3b0764',
+      stars: false
+    },
+    {
+      name: 'Night',
+      skyTop: '#090d16',
+      skyBottom: '#1e293b',
+      sunColor: '#f8fafc',
+      sunGlow: 'rgba(226, 232, 240, 0.25)',
+      cloudColor: 'rgba(51, 65, 85, 0.65)',
+      mountainFar: '#1e293b',
+      mountainNear: '#0f172a',
+      cityColor: '#090d16',
+      stars: true
+    }
+  ];
+
+  // ==========================================
+  // 4. GAME ENGINE STATE & CONFIGURATION
+  // ==========================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const wrapper = document.getElementById('game-wrapper');
+
+  let width = 400;
+  let height = 700;
+  let dpr = 1;
+
+  // Game Constants (tuned for responsive, fair 60fps play)
+  const GRAVITY = 1580;        // px / s^2
+  const FLAP_VELOCITY = -475;  // px / s
+  const MAX_FALL_SPEED = 680;  // px / s
+  const PIPE_SPEED = 185;      // px / s
+  const PIPE_WIDTH = 68;
+  const PIPE_GAP = 148;
+  const PIPE_SPAWN_DIST = 235;
+  const GROUND_HEIGHT = 92;
+
+  // Persistent Settings
+  let selectedSkinId = localStorage.getItem('flappy_skin') || 'classic';
+  let themeIndex = parseInt(localStorage.getItem('flappy_theme') || '0', 10) % THEMES.length;
+  let bestScore = parseInt(localStorage.getItem('flappy_best') || '0', 10);
+
+  // Runtime State
+  let gameState = 'START'; // 'START' | 'PLAYING' | 'GAMEOVER'
+  let score = 0;
+  let totalTime = 0;
+  let lastTimestamp = 0;
+  let shakeTime = 0;
+
+  // Bird Object
+  const bird = {
+    x: 110,
+    y: 300,
+    vy: 0,
+    radius: 17,
+    rotation: 0,
+    wingPhase: 0
+  };
+
+  // World Collections
+  let pipes = [];
+  let particles = [];
+  let floatingTexts = [];
+  let clouds = [];
+  let stars = [];
+  let groundScroll = 0;
+  let mountainScroll = 0;
+  let cityScroll = 0;
+
+  // ==========================================
+  // 5. RESPONSIVE CANVAS RESIZING
+  // ==========================================
+  function resizeCanvas() {
+    const rect = wrapper.getBoundingClientRect();
+    width = rect.width;
+    height = rect.height;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    bird.x = Math.min(width * 0.28, 130);
+    if (gameState === 'START') {
+      bird.y = (height - GROUND_HEIGHT) * 0.45;
+    }
+
+    initBackdropElements();
+  }
+
+  function initBackdropElements() {
+    clouds = [];
+    for (let i = 0; i < 6; i++) {
+      clouds.push({
+        x: Math.random() * width * 1.4,
+        y: 45 + Math.random() * (height * 0.36),
+        scale: 0.6 + Math.random() * 0.7,
+        speed: 14 + Math.random() * 18
+      });
+    }
+
+    stars = [];
+    for (let i = 0; i < 45; i++) {
+      stars.push({
+        x: Math.random() * width,
+        y: Math.random() * (height * 0.55),
+        size: 1 + Math.random() * 2,
+        twinkle: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+
+  // ==========================================
+  // 6. UI & SKIN SELECTOR BUILDER
+  // ==========================================
+  const startScreen = document.getElementById('startScreen');
+  const gameOverScreen = document.getElementById('gameOverScreen');
+  const hudScore = document.getElementById('hud-score');
+  const hitFlash = document.getElementById('hit-flash');
+
+  function getSelectedSkin() {
+    return BIRD_SKINS.find(s => s.id === selectedSkinId) || BIRD_SKINS[0];
+  }
+
+  function renderSkinGrids() {
+    const grids = [
+      { el: document.getElementById('startSkinGrid'), nameEl: document.getElementById('startSkinName'), descEl: document.getElementById('startSkinDesc') },
+      { el: document.getElementById('overSkinGrid'), nameEl: document.getElementById('overSkinName'), descEl: document.getElementById('overSkinDesc') }
+    ];
+
+    const currentSkin = getSelectedSkin();
+
+    grids.forEach(({ el, nameEl, descEl }) => {
+      el.innerHTML = '';
+      nameEl.textContent = currentSkin.name;
+      descEl.textContent = currentSkin.desc;
+
+      BIRD_SKINS.forEach(skin => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'skin-option' + (skin.id === selectedSkinId ? ' selected' : '');
+        btn.title = skin.name;
+
+        const miniCanvas = document.createElement('canvas');
+        miniCanvas.width = 72;
+        miniCanvas.height = 72;
+        const mCtx = miniCanvas.getContext('2d');
+        mCtx.translate(38, 38);
+        drawBirdSprite(mCtx, skin, 16, 0.5, 0);
+
+        btn.appendChild(miniCanvas);
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectedSkinId = skin.id;
+          localStorage.setItem('flappy_skin', selectedSkinId);
+          sfx.playSkinPreview(selectedSkinId);
+          renderSkinGrids();
+        });
+
+        el.appendChild(btn);
+      });
+    });
+  }
+
+  // Theme, Music & SFX Controls
+  const themeBtn = document.getElementById('themeBtn');
+  const musicBtn = document.getElementById('musicBtn');
+  const musicOnIcon = document.getElementById('musicOnIcon');
+  const musicOffIcon = document.getElementById('musicOffIcon');
+  const muteBtn = document.getElementById('muteBtn');
+  const soundOnIcon = document.getElementById('soundOnIcon');
+  const soundOffIcon = document.getElementById('soundOffIcon');
+
+  function updateAudioIcons() {
+    if (sfx.sfxMuted) {
+      soundOnIcon.classList.add('hidden');
+      soundOffIcon.classList.remove('hidden');
+      muteBtn.classList.add('muted-btn');
+    } else {
+      soundOnIcon.classList.remove('hidden');
+      soundOffIcon.classList.add('hidden');
+      muteBtn.classList.remove('muted-btn');
+    }
+
+    if (sfx.musicMuted) {
+      musicOnIcon.classList.add('hidden');
+      musicOffIcon.classList.remove('hidden');
+      musicBtn.classList.add('muted-btn');
+    } else {
+      musicOnIcon.classList.remove('hidden');
+      musicOffIcon.classList.add('hidden');
+      musicBtn.classList.remove('muted-btn');
+    }
+  }
+
+  themeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    themeIndex = (themeIndex + 1) % THEMES.length;
+    localStorage.setItem('flappy_theme', themeIndex);
+    sfx.playClick();
+  });
+
+  musicBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.toggleMusic();
+    updateAudioIcons();
+    sfx.playClick();
+  });
+
+  muteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.toggleSfx();
+    updateAudioIcons();
+    if (!sfx.sfxMuted) sfx.playSkinPreview(selectedSkinId);
+  });
+
+  // ==========================================
+  // 7. PARTICLE & POPUP SYSTEMS
+  // ==========================================
+  function spawnFlapParticles() {
+    const skin = getSelectedSkin();
+    for (let i = 0; i < 6; i++) {
+      particles.push({
+        x: bird.x - 10,
+        y: bird.y + (Math.random() - 0.5) * 12,
+        vx: -60 - Math.random() * 80,
+        vy: 30 + Math.random() * 70,
+        size: 3 + Math.random() * 3.5,
+        alpha: 1,
+        decay: 2.4 + Math.random(),
+        color: skin.trailColor
+      });
+    }
+  }
+
+  function spawnCrashParticles() {
+    const skin = getSelectedSkin();
+    const colors = [skin.bodyTop, skin.wing, '#ffffff', '#fbbf24'];
+    for (let i = 0; i < 26; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 80 + Math.random() * 240;
+      particles.push({
+        x: bird.x,
+        y: bird.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 60,
+        size: 4 + Math.random() * 5,
+        alpha: 1,
+        decay: 1.5 + Math.random() * 0.8,
+        color: colors[i % colors.length]
+      });
+    }
+  }
+
+  function spawnScorePopup(x, y) {
+    floatingTexts.push({
+      x,
+      y,
+      vy: -55,
+      alpha: 1,
+      text: '+1'
+    });
+  }
+
+  // ==========================================
+  // 8. GAMEPLAY LOGIC
+  // ==========================================
+  function resetGame() {
+    score = 0;
+    pipes = [];
+    particles = [];
+    floatingTexts = [];
+    bird.x = Math.min(width * 0.28, 130);
+    bird.y = (height - GROUND_HEIGHT) * 0.44;
+    bird.vy = 0;
+    bird.rotation = 0;
+
+    hudScore.textContent = '0';
+    hudScore.classList.remove('hidden');
+    startScreen.classList.add('hidden');
+    gameOverScreen.classList.add('hidden');
+
+    gameState = 'PLAYING';
+    sfx.bgmStep = 0;
+    sfx.setMusicMode('PLAYING');
+    flap();
+  }
+
+  function flap() {
+    if (gameState !== 'PLAYING') return;
+    bird.vy = FLAP_VELOCITY;
+    bird.wingPhase = 0;
+    sfx.playFlap(selectedSkinId);
+    spawnFlapParticles();
+  }
+
+  function spawnPipe() {
+    const playableHeight = height - GROUND_HEIGHT;
+    const minTop = 75;
+    const maxTop = Math.max(minTop + 40, playableHeight - PIPE_GAP - 75);
+    const topHeight = minTop + Math.random() * (maxTop - minTop);
+
+    pipes.push({
+      x: width + 20,
+      topHeight,
+      bottomY: topHeight + PIPE_GAP,
+      passed: false
+    });
+  }
+
+  function triggerGameOver() {
+    if (gameState === 'GAMEOVER') return;
+    gameState = 'GAMEOVER';
+    shakeTime = 0.28;
+
+    // White impact flash
+    hitFlash.style.opacity = '0.75';
+    setTimeout(() => {
+      hitFlash.style.opacity = '0';
+    }, 60);
+
+    sfx.playCrash(selectedSkinId);
+    spawnCrashParticles();
+
+    // Update Best Score
+    let isNewBest = false;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem('flappy_best', bestScore);
+      isNewBest = true;
+    }
+
+    // Stop gameplay BGM and trigger Game Over jingle + post-game music loop
+    sfx.playGameOverMusic(isNewBest && score > 0);
+    hudScore.classList.add('hidden');
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('bestScore').textContent = bestScore;
+
+    const newBadge = document.getElementById('newBestBadge');
+    if (isNewBest && score > 0) {
+      newBadge.classList.remove('hidden');
+    } else {
+      newBadge.classList.add('hidden');
+    }
+
+    // Determine Medal
+    const medalCircle = document.getElementById('medalCircle');
+    const medalLabel = document.getElementById('medalLabel');
+    medalCircle.className = 'medal-circle';
+
+    if (score >= 40) {
+      medalCircle.classList.add('platinum');
+      medalCircle.textContent = '💎';
+      medalLabel.textContent = 'Platinum';
+    } else if (score >= 25) {
+      medalCircle.classList.add('gold');
+      medalCircle.textContent = '🥇';
+      medalLabel.textContent = 'Gold';
+    } else if (score >= 12) {
+      medalCircle.classList.add('silver');
+      medalCircle.textContent = '🥈';
+      medalLabel.textContent = 'Silver';
+    } else if (score >= 5) {
+      medalCircle.classList.add('bronze');
+      medalCircle.textContent = '🥉';
+      medalLabel.textContent = 'Bronze';
+    } else {
+      medalCircle.textContent = '—';
+      medalLabel.textContent = 'No Medal';
+    }
+
+    renderSkinGrids();
+
+    setTimeout(() => {
+      gameOverScreen.classList.remove('hidden');
+    }, 450);
+  }
+
+  function update(dt) {
+    totalTime += dt;
+
+    if (shakeTime > 0) {
+      shakeTime = Math.max(0, shakeTime - dt);
+    }
+
+    // Scroll clouds continuously
+    clouds.forEach(c => {
+      c.x -= c.speed * dt;
+      if (c.x < -120) {
+        c.x = width + 100;
+        c.y = 45 + Math.random() * (height * 0.35);
+      }
+    });
+
+    // Scroll world if not crashed
+    if (gameState !== 'GAMEOVER') {
+      groundScroll = (groundScroll + PIPE_SPEED * dt) % 48;
+      mountainScroll = (mountainScroll + PIPE_SPEED * 0.14 * dt) % width;
+      cityScroll = (cityScroll + PIPE_SPEED * 0.32 * dt) % width;
+    }
+
+    // Bird idle hover on Start Screen
+    if (gameState === 'START') {
+      bird.y = (height - GROUND_HEIGHT) * 0.44 + Math.sin(totalTime * 5) * 9;
+      bird.wingPhase += dt * 14;
+      bird.rotation = Math.sin(totalTime * 5) * 0.08;
+    }
+
+    // Active Gameplay Physics
+    if (gameState === 'PLAYING') {
+      bird.vy = Math.min(bird.vy + GRAVITY * dt, MAX_FALL_SPEED);
+      bird.y += bird.vy * dt;
+      bird.wingPhase += dt * (bird.vy < 0 ? 22 : 12);
+
+      // Smooth pitch rotation
+      if (bird.vy < 0) {
+        bird.rotation = -0.42;
+      } else {
+        const fallRatio = Math.min(1, Math.max(0, (bird.vy - 120) / (MAX_FALL_SPEED - 120)));
+        bird.rotation = -0.42 + fallRatio * (Math.PI * 0.48 + 0.42);
+      }
+
+      // Ceiling clamp
+      if (bird.y - bird.radius < 0) {
+        bird.y = bird.radius;
+        bird.vy = 0;
+      }
+
+      // Ground collision
+      if (bird.y + bird.radius >= height - GROUND_HEIGHT) {
+        bird.y = height - GROUND_HEIGHT - bird.radius;
+        triggerGameOver();
+      }
+
+      // Spawn & move pipes
+      if (pipes.length === 0 || (width - pipes[pipes.length - 1].x) >= PIPE_SPAWN_DIST) {
+        spawnPipe();
+      }
+
+      for (let i = pipes.length - 1; i >= 0; i--) {
+        const p = pipes[i];
+        p.x -= PIPE_SPEED * dt;
+
+        // Score check
+        if (!p.passed && p.x + PIPE_WIDTH * 0.5 < bird.x) {
+          p.passed = true;
+          score++;
+          hudScore.textContent = score;
+          hudScore.classList.remove('bump');
+          void hudScore.offsetWidth;
+          hudScore.classList.add('bump');
+          sfx.playScore(selectedSkinId);
+          spawnScorePopup(bird.x, bird.y - 28);
+        }
+
+        // Forgiving circular hitbox check
+        const hitR = bird.radius * 0.82;
+        const withinPipeX = (bird.x + hitR > p.x) && (bird.x - hitR < p.x + PIPE_WIDTH);
+        if (withinPipeX) {
+          if (bird.y - hitR < p.topHeight || bird.y + hitR > p.bottomY) {
+            triggerGameOver();
+          }
+        }
+
+        if (p.x + PIPE_WIDTH < -40) {
+          pipes.splice(i, 1);
+        }
+      }
+    } else if (gameState === 'GAMEOVER') {
+      // Bird drops to ground after hitting a pipe
+      if (bird.y + bird.radius < height - GROUND_HEIGHT) {
+        bird.vy = Math.min(bird.vy + GRAVITY * dt, MAX_FALL_SPEED);
+        bird.y = Math.min(height - GROUND_HEIGHT - bird.radius, bird.y + bird.vy * dt);
+        bird.rotation = Math.min(Math.PI * 0.5, bird.rotation + 4.5 * dt);
+      }
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.alpha -= pt.decay * dt;
+      if (pt.alpha <= 0) {
+        particles.splice(i, 1);
+      }
+    }
+
+    // Update floating "+1" popups
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y += ft.vy * dt;
+      ft.alpha -= 1.3 * dt;
+      if (ft.alpha <= 0) {
+        floatingTexts.splice(i, 1);
+      }
+    }
+  }
+
+  // ==========================================
+  // 9. PROCEDURAL CANVAS RENDERING
+  // ==========================================
+  function drawBackground() {
+    const theme = THEMES[themeIndex];
+    const groundY = height - GROUND_HEIGHT;
+
+    // Sky Gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+    skyGrad.addColorStop(0, theme.skyTop);
+    if (theme.skyMid) {
+      skyGrad.addColorStop(0.55, theme.skyMid);
+    }
+    skyGrad.addColorStop(1, theme.skyBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, groundY);
+
+    // Twinkling Stars (Night mode)
+    if (theme.stars) {
+      stars.forEach(s => {
+        const alpha = 0.4 + 0.6 * Math.abs(Math.sin(totalTime * 2.2 + s.twinkle));
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Sun / Moon with Ambient Halo
+    const sunX = width * 0.74;
+    const sunY = height * 0.2;
+    const haloGrad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 95);
+    haloGrad.addColorStop(0, theme.sunGlow);
+    haloGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = haloGrad;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 95, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = theme.sunColor;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 32, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fluffy Parallax Clouds
+    ctx.fillStyle = theme.cloudColor;
+    clouds.forEach(c => {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.scale(c.scale, c.scale);
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.arc(22, -6, 28, 0, Math.PI * 2);
+      ctx.arc(48, 0, 22, 0, Math.PI * 2);
+      ctx.arc(24, 10, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Distant Rolling Hills / Mountains
+    drawParallaxLayer(mountainScroll, groundY, 95, theme.mountainFar, 3);
+    drawParallaxLayer(cityScroll, groundY, 55, theme.cityColor, 5);
+  }
+
+  function drawParallaxLayer(scrollOffset, baseY, amplitude, color, peaks) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, baseY);
+
+    const step = width / peaks;
+    for (let i = -1; i <= peaks + 1; i++) {
+      const peakX = i * step - scrollOffset;
+      const peakH = amplitude * (0.65 + 0.35 * Math.sin(i * 2.1));
+      ctx.lineTo(peakX, baseY - peakH);
+      ctx.lineTo(peakX + step * 0.5, baseY - peakH * 0.45);
+    }
+
+    ctx.lineTo(width, baseY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawPipe(p) {
+    const groundY = height - GROUND_HEIGHT;
+    const capHeight = 28;
+    const capOverhang = 5;
+
+    // Helper to draw a glossy metallic cylindrical section
+    const drawCylinder = (x, y, w, h) => {
+      if (h <= 0) return;
+      const grad = ctx.createLinearGradient(x, 0, x + w, 0);
+      grad.addColorStop(0, '#15803d');
+      grad.addColorStop(0.22, '#4ade80');
+      grad.addColorStop(0.45, '#86efac');
+      grad.addColorStop(0.75, '#22c55e');
+      grad.addColorStop(1, '#14532d');
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 2.5;
+
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    // Top Pipe Shaft & Rim Cap
+    drawCylinder(p.x, -4, PIPE_WIDTH, p.topHeight - capHeight + 4);
+    drawCylinder(p.x - capOverhang, p.topHeight - capHeight, PIPE_WIDTH + capOverhang * 2, capHeight);
+
+    // Bottom Pipe Shaft & Rim Cap
+    const bottomHeight = groundY - p.bottomY;
+    drawCylinder(p.x, p.bottomY + capHeight, PIPE_WIDTH, bottomHeight - capHeight);
+    drawCylinder(p.x - capOverhang, p.bottomY, PIPE_WIDTH + capOverhang * 2, capHeight);
+  }
+
+  function drawGround() {
+    const groundY = height - GROUND_HEIGHT;
+
+    // Top Grass Strip
+    const grassGrad = ctx.createLinearGradient(0, groundY, 0, groundY + 22);
+    grassGrad.addColorStop(0, '#84cc16');
+    grassGrad.addColorStop(1, '#4d7c0f');
+    ctx.fillStyle = grassGrad;
+    ctx.fillRect(0, groundY, width, 22);
+
+    // Diagonal Grass Chevrons
+    ctx.fillStyle = '#a3e635';
+    for (let x = -48; x < width + 48; x += 24) {
+      const drawX = x - (groundScroll % 24);
+      ctx.beginPath();
+      ctx.moveTo(drawX, groundY + 2);
+      ctx.lineTo(drawX + 12, groundY + 2);
+      ctx.lineTo(drawX + 4, groundY + 18);
+      ctx.lineTo(drawX - 8, groundY + 18);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Soil / Dirt Base
+    const dirtGrad = ctx.createLinearGradient(0, groundY + 22, 0, height);
+    dirtGrad.addColorStop(0, '#eab308');
+    dirtGrad.addColorStop(0.25, '#ca8a04');
+    dirtGrad.addColorStop(1, '#854d0e');
+    ctx.fillStyle = dirtGrad;
+    ctx.fillRect(0, groundY + 22, width, GROUND_HEIGHT - 22);
+
+    // Subtle Soil Pebbles
+    ctx.fillStyle = 'rgba(113, 63, 18, 0.35)';
+    for (let x = -48; x < width + 48; x += 48) {
+      const drawX = x - groundScroll;
+      ctx.beginPath();
+      ctx.roundRect(drawX + 8, groundY + 34, 16, 8, 4);
+      ctx.roundRect(drawX + 28, groundY + 54, 12, 7, 3);
+      ctx.fill();
+    }
+
+    // Crisp Ground Border Line
+    ctx.strokeStyle = '#3f6212';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, groundY);
+    ctx.lineTo(width, groundY);
+    ctx.stroke();
+  }
+
+  function render() {
+    ctx.save();
+
+    // Screen Shake on Collision
+    if (shakeTime > 0) {
+      const mag = shakeTime * 28;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    drawBackground();
+
+    // Pipes
+    pipes.forEach(drawPipe);
+
+    // Ground
+    drawGround();
+
+    // Particles
+    particles.forEach(pt => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.alpha);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Player Bird
+    const skin = getSelectedSkin();
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.rotate(bird.rotation);
+    drawBirdSprite(ctx, skin, bird.radius, bird.wingPhase, totalTime);
+    ctx.restore();
+
+    // Floating "+1" Score Popups
+    floatingTexts.forEach(ft => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.alpha);
+      ctx.font = '700 24px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#3e2723';
+      ctx.lineWidth = 4;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // ==========================================
+  // 10. MAIN ANIMATION LOOP & INPUT HANDLERS
+  // ==========================================
+  function gameLoop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05); // Cap dt for tab switching
+    lastTimestamp = timestamp;
+
+    update(dt);
+    render();
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  // Controls: Mouse/Touch on Canvas
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sfx.init();
+    if (gameState === 'PLAYING') {
+      flap();
+    }
+  });
+
+  // Controls: Keyboard (Space, ArrowUp, W)
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      e.preventDefault();
+      sfx.init();
+      if (gameState === 'PLAYING') {
+        flap();
+      } else if (gameState === 'START') {
+        sfx.playClick();
+        resetGame();
+      } else if (gameState === 'GAMEOVER' && !gameOverScreen.classList.contains('hidden')) {
+        sfx.playClick();
+        resetGame();
+      }
+    }
+  });
+
+  // UI Buttons
+  document.getElementById('startBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.init();
+    sfx.playClick();
+    resetGame();
+  });
+
+  document.getElementById('restartBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.init();
+    sfx.playClick();
+    resetGame();
+  });
+
+  // Initialize Everything
+  updateAudioIcons();
+  renderSkinGrids();
+  resizeCanvas();
+  requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>
